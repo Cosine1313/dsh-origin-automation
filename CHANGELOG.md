@@ -3,6 +3,27 @@
 本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
 `skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
 
+## 1.0.3
+
+修掉会话守卫的一个真实可用性缺陷：**后台残留的 Origin 进程会让插件永久拒绝工作。**
+
+- 现象：机器上只要有一个 `Origin64.exe`（例如崩溃/被强杀后遗留的 `-Embedding`
+  COM 服务器，没有窗口、没人操作），`origin_render` 就固定报 `OriginSessionBusy`
+  并以 exit 3 退出。用户既看不到这个进程，也关不掉它，只能去任务管理器手动清。
+- 根因：旧守卫用「有没有 Origin64.exe 进程」当判据，只要进程列表非空就拒绝。
+  但实测 `Dispatch` 在这种残留实例上通常另起一个新 PID，或者附加到一个无窗口
+  的实例——两种情况都完全安全。
+- 修法：改为**按实例判定**（`origin_plot.classify_session`）：
+  - Dispatch 后出现新 PID → 全新实例，直接出图；
+  - 附加到已有实例、且该实例**无可见窗口** → 后台残留，安全接管；
+  - 附加到已有实例、且**有可见窗口**（用户正开着） → 仍拒绝，`reuse: true` 才覆盖。
+- 新增 `origin_config.visible_origin_pids()`（Win32 `EnumWindows` 判可见窗口）；
+  判定失败时保守当作活动实例处理。
+- `origin_doctor` 的 `origin_process` 由 WARN 改为 PASS，并说明实际判定发生在连接时。
+- 更新 SKILL.md / README / index.js 工具描述里的会话保护说明。
+- 新增 `TestSessionGuard` 7 个用例（新实例 / 孤儿在场仍是新实例 / 接管残留 /
+  可见实例拒绝 / reuse 覆盖 / adopt 归属 / busy 报 PID），离线套件 34 → 41，全绿。
+
 ## 1.0.2
 
 修复数据范围门禁的一个真实缺陷：**「排除这些行」会删掉分类标签行，甚至清空整张表。**

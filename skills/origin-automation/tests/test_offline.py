@@ -377,5 +377,54 @@ class TestPageAspectLock(unittest.TestCase):
         self.assertAlmostEqual(geom["readback"]["width_mm"], 89.0, delta=0.2)
 
 
+class TestSessionGuard(unittest.TestCase):
+    """会话保护判据：区分「新实例 / 后台残留 / 用户活动实例」。
+
+    真实场景里最坑的是后台残留的 `-Embedding` 孤儿进程：它没有窗口、没人操作，
+    却会让 Dispatch 附加到它。若一律拒绝，skill 就被一个用户看不见、也无从
+    关闭的进程永久堵死；若一律放行，又可能清掉用户正在编辑的工程。
+    """
+
+    def _verdict(self, before, after, visible=None, reuse=False):
+        import origin_plot
+        return origin_plot.classify_session(before, after, visible, reuse=reuse)[0]
+
+    def test_no_process_yields_new(self):
+        # 连接前干净，Dispatch 后出现新 PID -> 全新实例
+        self.assertEqual(self._verdict([], ["111"]), "new")
+
+    def test_orphan_present_new_instance_still_new(self):
+        # 有孤儿进程，但 Dispatch 另起了新 PID -> 仍是全新实例，不该拦
+        self.assertEqual(self._verdict(["22560"], ["22560", "111"]), "new")
+
+    def test_attached_background_leftover_is_adopted(self):
+        # 附加到无可见窗口的残留实例 -> 接管（否则 skill 完全不可用）
+        self.assertEqual(self._verdict(["22560"], ["22560"], []), "adopt")
+
+    def test_attached_visible_session_is_busy(self):
+        # 附加到用户正开着窗口的实例 -> 必须拒绝，保护未保存工程
+        self.assertEqual(self._verdict(["22560"], ["22560"], ["22560"]), "busy")
+
+    def test_visible_session_can_be_forced(self):
+        # reuse=True 时用户显式承担丢失风险
+        self.assertEqual(
+            self._verdict(["22560"], ["22560"], ["22560"], reuse=True), "new")
+
+    def test_adopted_instance_is_owned_by_us(self):
+        # 接管来的实例也要由本次任务负责关闭，不能泄漏
+        import origin_plot
+        verdict, detail = origin_plot.classify_session(
+            ["22560"], ["22560"], [])
+        self.assertEqual(verdict, "adopt")
+        self.assertEqual(detail["pid"], "22560")
+
+    def test_busy_reports_visible_pid(self):
+        import origin_plot
+        verdict, detail = origin_plot.classify_session(
+            ["22560", "1"], ["22560", "1"], ["22560"])
+        self.assertEqual(verdict, "busy")
+        self.assertIn("22560", detail["visible_pids"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

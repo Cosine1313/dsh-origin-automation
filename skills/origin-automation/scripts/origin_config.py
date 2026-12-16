@@ -327,6 +327,51 @@ def running_origin_pids():
 _stale_origin_pids = running_origin_pids
 
 
+def visible_origin_pids(pids=None):
+    """在给定 Origin PID 中，找出**有可见顶层窗口**的那些。
+
+    用途：区分「用户正开着的 Origin」与「后台残留的 COM 服务器」。
+    后者（-Embedding 孤儿进程）没有窗口、没人操作，却会让
+    Dispatch 附加到它，从而把出图完全堵死。判定为后台实例时可以安全接管。
+
+    探测失败时保守返回空列表的**反面**：抛给调用方按「可能是活动实例」处理。
+    """
+    if not sys.platform.startswith("win"):
+        return []
+    if pids is None:
+        pids = running_origin_pids()
+    wanted = set(int(p) for p in pids if str(p).isdigit())
+    if not wanted:
+        return []
+    try:
+        import win32gui
+        import win32process
+    except Exception:
+        # 没有 pywin32 就无法判定；按「全部可能是活动实例」返回，保持保守。
+        return sorted(wanted)
+
+    found = set()
+
+    def _cb(hwnd, _):
+        try:
+            if not win32gui.IsWindowVisible(hwnd):
+                return True
+            _, pid = win32process.GetWindowThreadProcessId(hwnd)
+            if pid in wanted:
+                # 无标题的隐藏辅助窗口不算「用户在用的窗口」
+                if win32gui.GetWindowText(hwnd).strip():
+                    found.add(pid)
+        except Exception:
+            pass
+        return True
+
+    try:
+        win32gui.EnumWindows(_cb, None)
+    except Exception:
+        return sorted(wanted)
+    return sorted(found)
+
+
 def preflight(verbose=True):
     """完整前置检查，返回 {"ok", "checks", "origin", "python"}。
 
@@ -406,9 +451,10 @@ def preflight(verbose=True):
         add("origin_process", "WARN", str(e))
     else:
         if pids:
-            add("origin_process", "WARN",
-                "Origin64.exe 正在运行（PID=%s）。默认拒绝连接，避免新建工程"
-                "清空未保存内容；请先保存并关闭。确需复用加 --reuse（会新建工程）。"
+            add("origin_process", "PASS",
+                "检测到 Origin64.exe（PID=%s），但能否安全使用要看是否附加到活动实例："
+                "出图时会实测 PID 变化——拿到新实例就正常出图，"
+                "只有附加到正在使用的实例才会拒绝（可用 --reuse 强制复用）。"
                 % ",".join(pids))
         else:
             add("origin_process", "PASS", "无运行中的 Origin 进程")

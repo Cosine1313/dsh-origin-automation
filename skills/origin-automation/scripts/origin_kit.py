@@ -597,7 +597,7 @@ def build_parser():
     p.add_argument("--show", action="store_true", help="显示 Origin 窗口")
     p.add_argument("--close", action="store_true", help="结束本任务启动的 Origin")
     p.add_argument("--reuse", action="store_true",
-                   help="允许复用已在运行的 Origin（会新建工程）")
+                   help="允许复用用户正在使用的 Origin 实例（会新建工程，未保存内容丢失）")
     p.add_argument("--keep-project", action="store_true",
                    help="不新建工程（会写入当前 Origin 工程）")
     p.add_argument("--allow-formula", action="store_true")

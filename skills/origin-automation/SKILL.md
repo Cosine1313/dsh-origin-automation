@@ -16,7 +16,7 @@ description_en: >-
   Drive local Origin/OriginPro on Windows via COM to turn Excel/CSV data into journal-ready
   figures (Nature/ACS/RSC widths, 300-1200 dpi, RGB, TIFF/PDF/EPS) plus editable .opju
   projects, with presets, missing-value alignment, readback QA gates, batch mode and a CLI.
-  Refuses to reuse an already-open Origin session by default to protect unsaved work.
+  Refuses to attach to a *visible* Origin session by default to protect unsaved work; background COM leftovers are adopted safely.
 category: research
 version: 3.3.0-dsh.2
 author: KWH (DSH port)
@@ -100,7 +100,7 @@ agent_created: true
 | 只出可编辑 `.opju` | `opjuOnly: true` | 实测 |
 | 读回式门禁：页面/字号/字体/图例/可见点/文件 | 自动执行 | 实测 |
 | 批量出图（串行、首错停止） | `origin_batch` | 实测 |
-| 已有 Origin 会话保护 | 默认拒绝，`reuse: true` 显式覆盖 | 实测 |
+| 已有 Origin 会话保护 | 附加到用户可见实例才拒绝；后台残留实例安全接管；`reuse: true` 强制覆盖 | 实测 |
 | 箱线图 | `plot: box` | 可出图；组件配色需人工复核（QA WARN） |
 | 3D 图、等高线、双 Y 轴、多面板拼版、拟合 | — | **未实测，不提供** |
 | macOS / Linux | — | 不支持（COM 仅 Windows） |
@@ -152,11 +152,21 @@ column: single
 
 ## 会话保护
 
-默认**拒绝连接已在运行的 Origin**。原因：出图会新建工程，未保存的工程会丢。
+判据是**实测拿到的是哪种实例**，不是「有没有 Origin64.exe」：
 
-- 先保存并关闭 Origin，再跑 `origin_render`。
-- 确需复用：`reuse: true`（会新建工程）。
-- `close: true` 只关闭本任务启动的 Origin，不会误关用户已有实例。
+| 连接结果 | 处理 |
+| --- | --- |
+| Dispatch 后出现新 PID（全新实例） | 直接出图，不影响任何人 |
+| 附加到已有实例，但该实例**没有可见窗口**（后台残留 COM 服务器） | 安全接管，正常出图，结束时关闭 |
+| 附加到已有实例，且**有可见窗口**（用户正开着） | 拒绝；`reuse: true` 才覆盖 |
+
+第三行才是真正的风险：出图会新建工程，用户未保存的内容会丢。前两种都能直接出图——
+后台残留的 `-Embedding` 孤儿进程没有人操作、没有可丢失的编辑内容，若一律拒绝，
+skill 会被一个用户根本看不见、也无从关闭的进程永久堵死。
+
+- 先保存并关闭 Origin，再跑 `origin_render`（仅在用户确实开着窗口时需要）。
+- 确需覆盖：`reuse: true`（会新建工程）。
+- `close: true` 只关闭本任务启动/接管的 Origin，不会误关用户的活动实例。
 - 批量任务串行执行；不要并发跑两个出图任务，会互抢活动窗口。
 
 ## 执行流程
@@ -267,7 +277,7 @@ legend_pos: outside-top   # outside-top / top-right / top-left / bottom-right / 
 
 | 症状 | 先做什么 |
 |---|---|
-| 提示已有 Origin 会话 | 保存并关闭 Origin；或显式 `reuse: true`（会新建工程） |
+| 提示 Origin 正在使用中 | 保存并关闭那个 Origin 窗口；或显式 `reuse: true`（会新建工程） |
 | `Dispatch` 连不上 | 看错误码：拒绝访问=权限上下文；0x800401F3=未注册；0x80080005=先手动启动 |
 | 图总是上一张 | `taskkill /F /IM Origin64.exe`，重跑 `origin_doctor` |
 | 曲线数 0 但命令返回 True | 检查工作簿短名激活；多曲线 iy 双括号 |
@@ -320,7 +330,7 @@ python scripts/origin_kit.py verify --png out/paper1/Fig1/Fig1.png --width-mm 89
 ## 限制条件
 
 1. Windows + 已登录图形会话（`Visible=0` 只是隐藏窗口，不是真无头）。
-2. Origin 单实例；默认拒绝复用已有会话，批量串行。
+2. Origin 单实例；批量串行。附加到用户**可见**的 Origin 实例时默认拒绝（`reuse: true` 可覆盖）；后台残留的 COM 服务器会被安全接管。
 3. 冷启动约 5–6 秒；批量时应复用同一会话。
 4. `.opju` 是私有格式，只能由 Origin 保存。
 5. 3D / 拟合 / 双 Y 轴 / 多面板未实测，本版不提供。

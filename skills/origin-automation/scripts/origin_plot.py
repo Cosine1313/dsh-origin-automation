@@ -89,6 +89,36 @@ class OriginSessionBusy(PlotFailed):
     """已有 Origin 实例在运行，且未显式允许复用。"""
 
 
+def classify_session(pids_before, pids_after, visible_pids, reuse=False):
+    """判定这次连接到的 Origin 实例是否可以安全用于出图。
+
+    返回 (verdict, detail)：
+      "new"   —— 拿到了全新实例（Dispatch 后出现新 PID），可安全 NewProject。
+      "adopt" —— 附加到后台残留实例（无可见窗口），接管后可用。
+      "busy"  —— 附加到用户可见的活动实例，拒绝（除非 reuse）。
+
+    抽成纯函数是为了能离线测：真实 COM 环境无法在单元测试里复现这三种情形。
+    """
+    before = [str(p) for p in (pids_before or [])]
+    after = [str(p) for p in (pids_after or [])]
+    new_pids = [p for p in after if p not in before]
+
+    if new_pids:
+        return "new", {"new_pids": new_pids, "pid": new_pids[0]}
+    if not before:
+        # 连接前无进程、连接后也无新 PID：仍视为我们启动的实例。
+        return "new", {"new_pids": [], "pid": None}
+
+    visible = [str(p) for p in (visible_pids if visible_pids is not None
+                                else before)]
+    if reuse:
+        return "new", {"new_pids": [], "pid": before[0], "forced_reuse": True}
+    if not visible:
+        # 后台残留的 COM 服务器：没有窗口、没人操作，接管是安全的。
+        return "adopt", {"new_pids": [], "pid": before[0]}
+    return "busy", {"new_pids": [], "pid": visible[0], "visible_pids": visible}
+
+
 def _classify_com_error(err):
     """把常见 COM 错误翻译成可操作的提示，不一律建议 taskkill。"""
     text = repr(err)
@@ -116,8 +146,15 @@ def pt_to_line_width(pt):
 class OriginPlotter:
     """Origin COM 会话封装。
 
-    默认拒绝连接已在运行的 Origin，避免 NewProject 清掉用户未保存的工程。
-    显式传 reuse=True 才复用现有实例（调用方需自行确认可以清空）。
+    安全性以「实测拿到的是哪种实例」为准，而不是「有没有 Origin64.exe」：
+
+    * Dispatch 后出现新 PID -> 全新实例，NewProject 不影响任何人，直接放行。
+    * 附加到已有实例、但该实例没有可见窗口 -> 后台残留的 COM 服务器
+      （`-Embedding` 孤儿进程），没人操作、没有可丢失的编辑内容，安全接管。
+    * 附加到已有实例、且它有可见窗口 -> 用户正开着，NewProject 会清空未保存
+      内容，默认拒绝；显式传 reuse=True 才允许复用。
+
+    这样既不会因残留进程让 skill 完全不可用，也不会清掉用户工程。
     """
 
     def __init__(self, visible=False, connect_timeout=None, do_preflight=True,
@@ -126,14 +163,9 @@ class OriginPlotter:
             cfg.ensure_ready()
 
         self._pids_before = cfg.running_origin_pids()
+        # 先按「无进程」乐观假设；连接后再用 PID 差集校正。
         self.started_by_us = not self._pids_before
-        if self._pids_before and not reuse:
-            raise OriginSessionBusy(
-                "检测到 Origin 已在运行（PID=%s）。默认不连接，"
-                "以免 NewProject 清空未保存的工程。\n"
-                "请先保存并关闭 Origin；或显式传 reuse=True / --reuse "
-                "（会新建工程，当前工程内容丢失）。"
-                % ",".join(self._pids_before))
+        self._new_pids = []
 
         if connect_timeout is None:
             connect_timeout = int(os.environ.get("ORIGIN_CONNECT_TIMEOUT", "30"))
@@ -176,6 +208,38 @@ class OriginPlotter:
                 "无法连接 Origin（阶段：COM 连接；ProgID: %s；等待 %.0f 秒）。\n%s"
                 % (", ".join(cfg.PROGIDS), connect_timeout,
                    _classify_com_error(last)))
+
+        # --- 实测判定：拿到的是新实例、后台残留实例，还是用户的活动实例？ ---
+        try:
+            pids_after = cfg.running_origin_pids()
+        except Exception:
+            pids_after = self._pids_before
+        self._new_pids = [p for p in pids_after if p not in self._pids_before]
+
+        if not self._new_pids and self._pids_before:
+            try:
+                visible = cfg.visible_origin_pids(self._pids_before)
+            except Exception:
+                visible = self._pids_before   # 判定失败时保守当作活动实例
+        else:
+            visible = []
+
+        verdict, detail = classify_session(
+            self._pids_before, pids_after, visible, reuse=reuse)
+        self.session_verdict = verdict
+        self.session_detail = detail
+        self._adopted_stale = verdict == "adopt"
+        # new/adopt 都算「这个实例归本次任务管」，结束时由我们关闭。
+        self.started_by_us = verdict in ("new", "adopt") or not self._pids_before
+
+        if verdict == "busy":
+            raise OriginSessionBusy(
+                "Origin 正在使用中（可见窗口 PID=%s）。继续出图会 NewProject "
+                "清空当前未保存的工程，因此默认拒绝。\n"
+                "请先保存并关闭 Origin 后重试；或显式传 reuse=True / --reuse "
+                "（会新建工程，当前工程内容丢失）。"
+                % ",".join(detail.get("visible_pids") or self._pids_before))
+
         try:
             self.app.Visible = 1 if visible else 0
         except Exception:

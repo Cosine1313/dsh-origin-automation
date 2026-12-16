@@ -102,8 +102,10 @@ origin_render data=origin-work/demo.csv spec=origin-work/Fig1.spec
 
 ## 安全边界
 
-- 默认**拒绝复用已打开的 Origin 会话**（出图会新建工程，未保存内容会丢）。要复用需显式
-  `reuse: true`。
+- **按实例判定**是否复用 Origin，而不是「有没有 Origin64.exe」：Dispatch 后出现新 PID
+  就是全新实例，直接可用；附加到已有实例时，若无可见窗口（后台残留的 `-Embedding`
+  COM 服务器）则安全接管，若有可见窗口（用户正开着）则默认拒绝，需显式 `reuse: true`
+  才覆盖。这样既不会清掉未保存工程，也不会被一个用户看不见的残留进程永久堵死。
 - 数据不明确（多工作表、首列非数值、轴标题缺单位、出现 Mean/SD 表尾行等）时**不出图**，
   返回结构化问题，由 `ask_user_question` 逐条问用户，再用 `answers` 回传。
 - 全部计算在本机 COM 里完成，不上传任何数据。

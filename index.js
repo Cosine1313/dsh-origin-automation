@@ -689,7 +689,7 @@ const plotParameters = {
     close: { type: 'boolean', description: '出图后关闭本任务启动的 Origin。' },
     reuse: {
       type: 'boolean',
-      description: '允许复用已运行的 Origin 会话（会新建工程，可能丢弃未保存内容；默认拒绝）。',
+      description: '强制复用用户正在使用的 Origin 实例（会新建工程，可能丢弃未保存内容）。默认只在附加到有可见窗口的活动实例时拒绝；后台残留实例会被安全接管。',
     },
     keepProject: { type: 'boolean', description: '在已有工程里追加，而不是新建工程。' },
     allowFormula: { type: 'boolean', description: '允许含公式列的数据（默认拒绝，建议先在 Excel 里粘贴为值）。' },
