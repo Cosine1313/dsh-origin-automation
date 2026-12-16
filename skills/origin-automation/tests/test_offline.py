@@ -121,6 +121,49 @@ class TestPrepareJob(unittest.TestCase):
         self.assertEqual(len(job["rows"]), 2)
         self.assertEqual(job["headers"], ["C1", "A", "B"])
 
+    def test_drop_keeps_label_rows_and_removes_only_summary(self):
+        """drop_suspect 只删表尾统计，不能把分类标签行一起删掉。
+
+        回归：过去 `_select_data` 删「所有含文本的行」，而确认问题只把
+        Mean/SD 列进 suspect，用户选「排除」后整张表被清空。
+        """
+        p = self._csv(",A,B\nControl,1.2,2.31\nDrug-1,3.4,4.12\n"
+                      "Drug-2,2.85,3.09\nMean,2.48,3.17\nSD,1.11,0.91\n")
+        answers = {"x_col": "__row__", "x_title": "Sample",
+                   "y_title": "Response (a.u.)", "plot": "column",
+                   "data_range": "drop"}
+        spec = confirm.apply_answers("", answers)
+        job = on.prepare_job(p, spec, tempfile.mkdtemp(), "p", "Fig1")
+        self.assertEqual(len(job["rows"]), 3, "应保留 3 行真实数据")
+        self.assertEqual(job["headers"], ["Row", "A", "B"])
+
+    def test_drop_question_names_only_summary_rows(self):
+        """确认问题报出的行号，必须与 drop 真正删掉的行号一致。"""
+        p = self._csv(",A,B\nControl,1.2,2.31\nDrug-1,3.4,4.12\n"
+                      "Mean,2.48,3.17\nSD,1.11,0.91\n")
+        headers, rows, meta = on.read_table(p)
+        questions, _ = confirm.detect(headers, rows, meta, {})
+        q = [x for x in questions if x["id"] == "data_range"]
+        self.assertEqual(len(q), 1)
+        # 只应点名第 4、5 行（Mean / SD），不应点名 Control / Drug-1
+        self.assertIn("4", q[0]["prompt"])
+        self.assertIn("5", q[0]["prompt"])
+        self.assertNotIn("2、", q[0]["prompt"])
+
+    def test_drop_never_empties_table(self):
+        """全是分类标签时，drop 不能静默产出空图。
+
+        可以是「报错」也可以是「要求确认」，但绝不能返回一份 0 行的计划。
+        """
+        p = self._csv(",A,B\nControl,1.2,2.31\nDrug-1,3.4,4.12\n")
+        spec = ("x: Sample\ny: Response (a.u.)\nx_col: 1\ny_cols: 2,3\n"
+                "plot: column\ndrop_suspect: true\n")
+        try:
+            job = on.prepare_job(p, spec, tempfile.mkdtemp(), "p", "Fig1")
+        except (ValueError, confirm.NeedsConfirmation):
+            return
+        self.assertGreater(len(job["rows"]), 0, "drop 把整张表清空了")
+
     def test_multi_sheet_must_confirm(self):
         import openpyxl
         d = tempfile.mkdtemp()

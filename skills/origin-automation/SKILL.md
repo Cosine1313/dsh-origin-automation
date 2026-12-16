@@ -18,7 +18,7 @@ description_en: >-
   projects, with presets, missing-value alignment, readback QA gates, batch mode and a CLI.
   Refuses to reuse an already-open Origin session by default to protect unsaved work.
 category: research
-version: 3.3.0-dsh.1
+version: 3.3.0-dsh.2
 author: KWH (DSH port)
 license: MIT
 agent_created: true

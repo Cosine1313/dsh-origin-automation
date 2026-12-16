@@ -402,14 +402,6 @@ def _select_data(headers, rows, meta, sp, defaults):
     y_token = sp.get("y_cols") or defaults.get("y_cols") or []
     drop = sp.get("drop_suspect") is True
 
-    if drop and meta.get("text_cells"):
-        bad = {t["row"] for t in meta["text_cells"]}
-        keep = [i for i, rn in enumerate(meta.get("row_numbers") or [])
-                if rn not in bad]
-        rows = [rows[i] for i in keep]
-        if meta.get("row_numbers"):
-            meta["row_numbers"] = [meta["row_numbers"][i] for i in keep]
-
     if x_token == "__row__":
         x_idx = None
         x_header = "Row"
@@ -431,6 +423,22 @@ def _select_data(headers, rows, meta, sp, defaults):
     y_idx = [j for j in y_idx if j != x_idx]
     if not y_idx:
         raise ValueError("没有选择任何 Y 列")
+
+    # 只删「Y 列含非数值文本」或「表尾统计」的行。首列放分类标签
+    # （Control / Drug-1 …）而 Y 列是正常数值的行是数据行，不能删。
+    if drop and meta.get("text_cells"):
+        bad = confirm.droppable_rows(meta, y_cols=[j + 1 for j in y_idx])
+        if bad:
+            keep = [i for i, rn in enumerate(meta.get("row_numbers") or [])
+                    if rn not in bad]
+            if not keep:
+                raise ValueError(
+                    "drop_suspect 会删掉全部 %d 行。请把 data_range 设为 "
+                    "include，或换一列作 Y。" % len(rows))
+            rows = [rows[i] for i in keep]
+            if meta.get("row_numbers"):
+                meta["row_numbers"] = [meta["row_numbers"][i] for i in keep]
+            meta["dropped_text_rows"] = sorted(bad)
 
     new_headers = [x_header] + [headers[j] for j in y_idx]
     new_rows = []

@@ -53,6 +53,32 @@ def _summary_like(values):
     return False
 
 
+def droppable_rows(meta, y_cols=None):
+    """`drop_suspect` 真正该删掉的行号集合。
+
+    一行只有在下面两种情况下才该被删：
+      1. 它的 **Y 列** 里有非数值文本 —— 这行本来就画不出数值点；
+      2. 它被识别为表尾统计（Mean/SD/合计/± …）。
+    仅仅在首列放分类标签（Control / Drug-1 …）而 Y 列是正常数值的行**是数据行**，
+    不能删。
+
+    历史上 `_select_data` 删的是「凡含文本的行」，而确认问题只把表尾统计列进
+    `suspect`，于是用户选「排除」会把分类标签行一起删掉，甚至清空整张表。
+    现在两边共用本函数，问的和删的是同一个集合。
+    """
+    y_idx = None if y_cols is None else {c - 1 for c in y_cols}
+    bad = set()
+    for t in (meta.get("text_cells") or []):
+        row = t.get("row")
+        if not row:
+            continue
+        cols = {c - 1 for c in (t.get("cols") or [])}
+        text_in_y = bool(cols & y_idx) if y_idx is not None else False
+        if text_in_y or _summary_like(t.get("values") or []):
+            bad.add(row)
+    return bad
+
+
 def _col_stats(headers, rows, meta):
     ncol = len(headers)
     numeric = [0] * ncol
@@ -119,7 +145,9 @@ def detect(headers, rows, meta, spec):
                     (str(headers[1]).strip()
                      if ncol > 1 and not _generated_header(headers[1], 1) else "Y")),
         "plot": "line_symbol",
-        "data_range": "drop" if meta.get("text_cells") else "include",
+        "data_range": "drop" if droppable_rows(
+            meta, y_cols=[j + 1 for j in range(1, ncol) if numeric[j] > 0]
+        ) else "include",
     }
     if nrow == 1:
         defaults["plot"] = "scatter"
@@ -219,32 +247,25 @@ def detect(headers, rows, meta, spec):
             "plot", "这张图用什么图型？", q_opts, defaults["plot"],
             "spec 没有指定 plot；不同图型会改变图的含义。"))
 
-    # 5) 数据范围：含文本又含数值的行（Mean/备注/多段表）
-    x_choice = str(sp.get("x_col") or defaults["x_col"])
-    try:
-        x_idx = int(x_choice)
-    except ValueError:
-        x_idx = None
-    suspect = []
-    for t in meta.get("text_cells") or []:
-        cols = t.get("cols") or []
-        # 表尾统计（Mean/SD/备注）一律要问；X 列的分类标签交给 x_col 问题
-        if _summary_like(t.get("values") or []):
-            suspect.append(t)
-        elif x_idx is not None and any(c != x_idx for c in cols):
-            suspect.append(t)
-    defaults["data_range"] = "drop" if suspect else "include"
-    if suspect and "drop_suspect" not in provided:
-        rows_txt = "、".join(str(t["row"]) for t in suspect[:5])
+    # 5) 数据范围：`drop_suspect` 删的是「Y 列含文本」或「表尾统计」的行，
+    #    所以这里必须把同一集合原样报给用户，不能只报表尾统计。
+    y_cols_for_drop = defaults.get("y_cols") or [
+        j + 1 for j in range(1, len(headers)) if numeric[j] > 0]
+    droppable = droppable_rows(meta, y_cols=y_cols_for_drop)
+    defaults["data_range"] = "drop" if droppable else "include"
+    if droppable and "drop_suspect" not in provided:
+        rows_txt = "、".join(str(r) for r in sorted(droppable)[:6])
+        more = " 等 %d 行" % len(droppable) if len(droppable) > 6 else ""
         questions.append(_q(
             "data_range",
-            "第 %s 行含非数值文本，是否排除？" % rows_txt,
+            "第 %s 行%s的 Y 列含非数值文本或像表尾统计，是否排除？"
+            % (rows_txt, more),
             [{"label": "排除这些行", "value": "drop",
-              "description": "推荐：表尾 Mean/SD/备注不参与绘图"},
+              "description": "表尾 Mean/SD/备注不参与绘图"},
              {"label": "全部保留", "value": "include",
-              "description": "这些行会在图中成为缺口"}],
+              "description": "保留原表行数，这些行在图中成为缺口"}],
             "drop",
-            "文本行可能是表尾统计或备注，也可能是分类标签；不能替你决定。"))
+            "只删 Y 列非数值或表尾统计的行；首列分类标签行会保留。"))
 
     return questions, defaults
 
