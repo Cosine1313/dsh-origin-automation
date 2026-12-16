@@ -1,0 +1,71 @@
+{
+  "name": "dsh-origin-automation",
+  "version": "1.0.0",
+  "description": "Drive local Origin/OriginPro via COM from DeepSeek Harness: journal-ready figures, editable .opju projects, readback QA gates, batch plotting.",
+  "type": "module",
+  "author": "Cosine13",
+  "homepage": "https://github.com/Cosine1313/dsh-origin-automation#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cosine1313/dsh-origin-automation.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cosine1313/dsh-origin-automation/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "check.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "PUBLISHING.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "skills/origin-automation/SKILL.md",
+    "skills/origin-automation/README.md",
+    "skills/origin-automation/CHANGELOG.md",
+    "skills/origin-automation/LICENSE",
+    "skills/origin-automation/test-prompts.json",
+    "skills/origin-automation/scripts/*.py",
+    "skills/origin-automation/references",
+    "skills/origin-automation/examples",
+    "skills/origin-automation/tests/*.py"
+  ],
+  "scripts": {
+    "check": "node check.mjs",
+    "prepublishOnly": "npm run check"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2",
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "origin",
+    "originpro",
+    "originpro-automation",
+    "plot",
+    "scientific-figure",
+    "journal-figure",
+    "nature",
+    "acs",
+    "rsc",
+    "opju",
+    "com-automation"
+  ],
+  "license": "MIT"
+}

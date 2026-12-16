@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Origin automation",
+    "description": "Drive local Origin / OriginPro from the chat: turn Excel/CSV data into journal-ready figures (PNG/TIFF/PDF/EPS) plus an editable .opju project, with Nature/ACS/RSC presets, data checks and a readback quality gate. Adds 7 native tools (origin_doctor, origin_env, origin_init, origin_plan, origin_render, origin_batch, origin_verify) and the bundled skill origin-automation. Origin must be installed on this machine; plotting runs locally through COM and uploads nothing."
+  }
+}

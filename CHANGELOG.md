@@ -1,0 +1,44 @@
+# Changelog
+
+本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
+`skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
+
+## 1.0.0
+
+首个可用版本。把 WorkBuddy 的 `origin-automation` skill（3.3.0，MIT，作者 KWH）
+移植为 DSH 原生插件：Python 脚本原样保留，外面套一层原生工具 + bundled skill。
+
+### 工具
+
+- `origin_doctor` — 静态体检：Origin 路径/版本、装了 pywin32+numpy 的 Python。
+- `origin_env` — 列出本机所有 Python 解释器并推荐可用者。
+- `origin_init` — 生成 `.spec` / `demo.csv` / `batch.json` 脚手架。
+- `origin_plan` — dry-run：解析数据、spec、期刊预设、尺寸、dpi 并做数据体检。
+- `origin_render` — 真出图 + 自动读回式质量门禁。
+- `origin_batch` — 按 manifest 串行出多张图，共用一个 Origin 会话。
+- `origin_verify` — 只核验已有 PNG/TIFF，不需要 Origin。
+
+### 移植时做的适配
+
+- **歧义即停**：数据不明确（多工作表、首列非数值、轴标题缺单位、表尾 Mean/SD 行等）
+  不启动 Origin、不出图，返回结构化 `questions`，配合 `ask_user_question` 逐条问用户，
+  再用 `answers` 回传。对应上游的 `AskUserQuestion`。
+- **输出 schema 收窄到 DSH 子集**：只用 `type`/`properties`/`required`/
+  `additionalProperties`/`items`/`enum`/`const` 与注解；`type` 必须是单个字符串
+  （不能写 `['integer','null']`），因此可空字段一律在 `toolResult()` 里省略。
+- **Origin 会话保护**：默认拒绝连接已运行的 Origin（`NewProject` 会清空未保存工程），
+  要复用必须显式 `reuse: true`。
+- **页面尺寸夹取修正**：写入尺寸时临时关闭 `@PHKAR`（保持宽高比），写完恢复默认 1；
+  导出按**读回的真实页面宽**缩放，避免 Origin 夹取页面后把导出图整体放大。
+- **配色核验双通道**：Origin 10.x 上 `DataPlots(i).GetNumProp("color")` 读回不可靠
+  （写入生效但读回值不区分曲线），因此读回不足时改用导出 PNG 的像素聚类核验；
+  纯黑/极暗色无法从像素区分，会在结果里注明不可核验。
+- **结果渲染按载荷分派**：`doctor` 与 `verify` 都用 `checks` 承载结论，渲染时按
+  `origin`/`python` 字段区分「环境体检」与「图件核验」，不再把 verify 说成体检。
+
+### 已知限制
+
+- 仅 Windows（COM）。
+- 需要图形会话；无头/服务会话下 COM 不可用。
+- 需要单独的 Python 3 环境装 `pywin32` 与 `numpy`。
+- 同一时刻只能有一个 Origin 会话被驱动；`origin_batch` 串行执行。

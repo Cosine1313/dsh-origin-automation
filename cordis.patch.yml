@@ -1,0 +1,4 @@
+- insert:
+    - id: origin-automation
+      name: dsh-origin-automation
+      config: {}

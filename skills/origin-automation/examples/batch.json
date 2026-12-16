@@ -1,0 +1,9 @@
+{
+  "out": "out_batch",
+  "project": "paper1",
+  "defaults": {"journal": "nature", "column": "single"},
+  "figures": [
+    {"data": "demo.csv", "name": "Fig1", "spec": {"x": "Concentration (nM)", "y": "Response (a.u.)", "plot": "line_symbol"}},
+    {"data": "demo.csv", "name": "Fig2", "spec": {"x": "Concentration (nM)", "y": "Response (a.u.)", "plot": "column", "column": "1.5", "height": 70}}
+  ]
+}

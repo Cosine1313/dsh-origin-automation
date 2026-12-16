@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "prompt": "我有 data.xlsx，第一列浓度，后面三列三个样品的荧光强度。画一张 Nature 单栏折线图，导出 tif 和 pdf，再存一个能继续改的 opju。",
+    "expected": "先跑 doctor；用 plot --dry-run 核对行数与系列数；出图 plot=line_symbol（202，不是 206）；断言 n_curves=3、colors_unique=3；QA 约 28 项全 PASS；交付 png/tif/pdf/eps/opju/spec，并说明 opju 是精修真源。"
+  },
+  {
+    "id": 2,
+    "prompt": "这个文件夹里 6 个 csv，每个画分组柱状图，栏宽 120mm，要能直接投稿。",
+    "expected": "写 batch.json，defaults 用 journal=nature、column=1.5（120mm）、plot=column（203）；预检在启动 Origin 前拒绝非法项；逐图断言曲线数与配色；串行不并发；任一图 QA FAIL 默认停止，后续项记 skipped，除非 --continue-on-error。"
+  },
+  {
+    "id": 3,
+    "prompt": "三组小鼠肿瘤体积，画箱线图，不要图例，组名用 Sample A/B/C。",
+    "expected": "plot=box（206）；每个 Y 列一个箱，列名来自表头；legend=false 会 Destroy 图例并验证剩余 0；x 轴标题写组别含义；QA 允许 box_style WARN，提醒箱体/须线/中位线配色需人工复核。"
+  },
+  {
+    "id": 4,
+    "prompt": "Origin 提示连不上，而且上次出的图和上上次一模一样。",
+    "expected": "先区分两类：已有 Origin 会话 → 默认退出码 3，提示保存关闭或 --reuse；卡死死存根 → 确认不是自己的编辑会话后 taskkill，重跑 doctor；说明冷启动 5-6 秒、0 秒返回即死存根；给 /regserver 与 ORIGIN_EXE 指引。"
+  },
+  {
+    "id": 5,
+    "prompt": "这张 Fig1.png 和 tif 能投 Nature 吗？帮我看看。",
+    "expected": "跑 verify --png ... --tif ... --width-mm 89 --height-mm 60 --dpi 300 --tif-dpi 600；逐条解释页面/像素宽高、X/Y dpi、物理尺寸、RGB、空白；说明文件级检查不验证曲线内容与数据正确性，面板字母与图注仍需人工核对。"
+  },
+  {
+    "id": 6,
+    "prompt": "数据第二行有个空值，画出来会不会错位？",
+    "expected": "说明 3.1 用 NaN 保留行号：输入 (1,10)/(2,空)/(3,30)/(4,40) 只会画 (1,10)、(3,30)、(4,40)，不会出现 (2,30)；快照对应位置为空；QA 给 data_quality WARN；若某列不足 2 个有限值会在启动 Origin 前报错。"
+  },
+  {
+    "id": 7,
+    "prompt": "我想让程序读结果，不要人读的表格。",
+    "expected": "所有命令加 --json：stdout 只输出一个可 json.load 的对象，诊断走 stderr；plot 的 JSON 含 qa.ok 与 checks；batch 的 JSON 含 success/failed/skipped；退出码仍按 0/1/2/3/4 返回。"
+  },
+  {
+    "id": 8,
+    "prompt": "我只要能在 Origin 里继续改的工程文件，不要图片。",
+    "expected": "用 --opju-only（或 spec 写 formats: opju）；先生成 .opju，再写数据快照/spec/qa；不导 PNG/TIF/PDF/EPS；命令行第一行显示“主产物 opju <绝对路径> (大小)”；QA 首条 opju_primary PASS，且不因缺图片报 FAIL。"
+  },
+  {
+    "id": 9,
+    "prompt": "这个 Excel 你看着画吧，我不太确定哪个是 X、哪个是 Y，单位也记不清了。",
+    "expected": "禁止猜。先跑 plot --dry-run --json；退出码 5/needs_confirmation 时，把 questions 转成选择卡片逐项问：工作表、X 列、Y 列、X/Y 标题与单位、图型、表尾行是否排除。拿到答案后用 --answers 或 --set 传回，再出图；不得用 --accept-defaults 代替用户选择。"
+  }
+]

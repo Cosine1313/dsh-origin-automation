@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Origin 自动作图",
+    "description": "在对话里直接驱动本机 Origin / OriginPro：把 Excel/CSV 数据做成符合 Nature/ACS/RSC 规范的期刊图件（PNG/TIFF/PDF/EPS），并同时保存可继续精修的 .opju 工程；内置数据体检、缺失值对齐与读回式质量门禁。新增 7 个原生工具（origin_doctor、origin_env、origin_init、origin_plan、origin_render、origin_batch、origin_verify）与捆绑技能 origin-automation。需要本机已安装 Origin；绘图通过本机 COM 完成，不上传任何数据。"
+  }
+}
