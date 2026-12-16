@@ -1,70 +1,92 @@
 # dsh-origin-automation
 
-DeepSeek Harness 插件：在对话里直接驱动本机 **Origin / OriginPro** 作图。
+在 DeepSeek Harness 里直接驱动本机 **Origin / OriginPro** 作图：把 Excel/CSV 数据变成符合
+Nature / ACS / RSC 规范的期刊图件（PNG/TIFF/PDF/EPS），同时保存可继续精修的 `.opju` 工程。
 
-把 Excel/CSV 数据变成符合 **Nature / ACS / RSC** 规范的期刊图件（PNG/TIFF/PDF/EPS），
-同时保存可继续精修的 `.opju` 工程。内置数据体检、缺失值对齐、读回式质量门禁与批量出图。
+这是 `origin-automation`（WorkBuddy skill，作者 KWH，MIT 许可）的 DSH 移植版：
+Python 脚本原样保留（COM 驱动、期刊预设、读回式门禁），外面套一层原生工具，
+让模型在对话里直接调用，不必自己拼命令行。
 
-这是 `origin-automation`（WorkBuddy skill，作者 KWH，MIT）的 DSH 移植版：Python 脚本
-原样保留（COM 驱动、期刊预设、读回门禁），外面套一层原生工具，模型在对话里直接调用。
+已发布到 npm：**`dsh-origin-automation@1.0.0`**
 
-## 这个仓库是什么
+## 组成
 
-本仓库托管 **插件市场索引**（DSH 没有中央市场，索引就是一份静态 JSON）：
-
-- `index.json` — 索引本体
-- `icons/icon.svg` — 插件图标
-
-插件包本体发布在 npm：`dsh-origin-automation`。
-
-## 安装
-
-### 从索引安装
-
-在 DSH 里打开「插件 → 发现」，添加索引地址：
-
-```
-https://cdn.jsdelivr.net/gh/Cosine1313/dsh-origin-automation@main/index.json
-```
-
-找到 **Origin 自动作图**，点安装。
-
-> 用 jsDelivr 镜像 GitHub 仓库，不需要开 GitHub Pages，推仓库即生效。
-
-### 直接按包名安装
-
-```
-plugin_manager  action=install_bundle  target=dsh-origin-automation
-plugin_manager  action=set_bundle      target=dsh-origin-automation  enabled=true
-```
-
-`install_bundle` 只装包，必须再 `set_bundle enabled=true` 才会真正挂载。
-
-## 前置条件
-
-1. Windows（COM 只在 Windows 上可用），已登录图形会话。
-2. 本机装有 Origin / OriginPro（实测 Origin 10.4、OriginPro 2021 9.8）。
-3. 一个装了 `pywin32` 与 `numpy` 的 Python 3：
-
-```powershell
-py -3 -m pip install pywin32 numpy
-```
-
-多 Python 机器先跑 `origin_env` 看推荐解释器，必要时在插件 config 里写 `pythonPath`。
+| 部分 | 说明 |
+|---|---|
+| `index.js` | 宿主插件：注册 7 个原生工具 + 1 个 bundled skill |
+| `skills/origin-automation/` | skill 正文、7 个 Python 脚本、期刊/spec/排错参考资料、离线测试 |
+| `cordis.patch.yml` | bundle 挂载行 |
 
 ## 工具
 
 | 工具 | 作用 | 启动 Origin |
 |---|---|---|
-| `origin_doctor` | 静态体检：Origin 路径/版本、可用 Python | 否 |
-| `origin_env` | 列出所有 Python 解释器并推荐可用者 | 否 |
-| `origin_init` | 生成 `.spec`、`demo.csv`、`batch.json` 脚手架 | 否 |
-| `origin_plan` | dry-run：解析数据/spec/期刊/尺寸并做数据体检 | 否 |
+| `origin_doctor` | 静态体检：Origin 路径/版本、装了 pywin32+numpy 的 Python | 否 |
+| `origin_env` | 列出本机所有 Python 解释器并推荐可用者 | 否 |
+| `origin_init` | 生成 `<name>.spec`、`demo.csv`、`batch.json` 脚手架 | 否 |
+| `origin_plan` | dry-run：解析数据/spec/期刊/尺寸/dpi 并做数据体检 | 否 |
 | `origin_render` | 真出图 + 自动质量门禁 | 是 |
 | `origin_batch` | 按 manifest 串行出多张图，共用一个会话 | 是 |
 | `origin_verify` | 只核验已有 PNG/TIFF 是否满足期刊要求 | 否 |
 
-同时注册 bundled skill `origin-automation`（含期刊预设、spec 语法、排错手册）。
+## 前置条件
+
+1. Windows（COM 只在 Windows 上可用），已登录图形会话。
+2. 本机装有 Origin / OriginPro（实测 Origin 10.4、OriginPro 2021 9.8）。
+3. 一个装了 `pywin32` 与 `numpy` 的 Python 3。
+   多 Python 机器上先跑 `origin_env` 看推荐路径，必要时在插件 config 里写 `pythonPath`。
+
+```powershell
+py -3 -m pip install pywin32 numpy
+```
+
+## 安装
+
+已发布到 npm：<https://www.npmjs.com/package/dsh-origin-automation>
+
+### 从 npm 安装（推荐）
+
+```
+plugin_manager  action=install_bundle  target=dsh-origin-automation@1.0.0
+plugin_manager  action=set_bundle      target=dsh-origin-automation  enabled=true
+```
+
+### 从市场索引安装（图形界面）
+
+DSH 没有中央市场，索引就是一份 JSON。把索引地址加进 DSH，即可浏览并安装：
+
+1. 打开「插件 → 发现」，在索引源里添加：
+
+   ```
+   https://cdn.jsdelivr.net/gh/Cosine1313/dsh-origin-automation@main/index.json
+   ```
+
+2. 找到 **DSH Origin 自动作图**，点安装。
+
+> 索引源是一个静态 JSON，放在 GitHub 仓库根目录即可。上面用的是 jsDelivr 镜像
+> （不需要开 GitHub Pages，改完推仓库就生效）。索引里的安装源就是 npm，所以两种
+> 方式装到的是同一个包。
+
+### 从本地目录安装（开发用）
+
+本地目录安装是链接，改完重载即可：
+
+```
+plugin_manager  action=install_bundle  target=<本目录绝对路径>
+plugin_manager  action=set_bundle      target=dsh-origin-automation  enabled=true
+```
+
+注意两点：
+
+- `install_bundle` 只把包装进 `node_modules` 与 `dependencies`，**不会**自动进
+  `dsh.profile.bundles`；必须再跑一次 `set_bundle enabled=true` 才会真正挂载。
+  对已安装的包再跑 `install_bundle` 只会回 `already-installed`。
+- 安装时如果 pnpm 输出 `Packages: -N`（依赖被削减），说明它动了 profile 的依赖树，
+  可能会把别的插件挤掉。装完检查 `profiles/<profile>/package.json` 的
+  `dsh.profile.bundles` 条目数，少了就把被挤掉的包重新 `install_bundle` 回来。
+
+装好后新会话的工具目录里会出现上面 7 个工具，技能目录里出现 `origin-automation`。
+当前会话如果已经打开，重载插件或开新会话即可看到。
 
 ## 典型用法
 
@@ -75,16 +97,30 @@ origin_plan   data=origin-work/demo.csv spec=origin-work/Fig1.spec
 origin_render data=origin-work/demo.csv spec=origin-work/Fig1.spec
 ```
 
-产物落在 `<out>/<project>/<fig_id>/`：`.opju`、`.png`、`.tif`、`.pdf`、`.eps`、`.spec`、
-`.spec.json`、`.qa.json`，以及 `_data/<fig_id>.data.csv` 数据快照。
+产物落在 `<out>/<project>/<fig_id>/`：`.opju`（精修真源）、`.png`、`.tif`、`.pdf`、`.eps`、
+`.spec`、`.spec.json`、`.qa.json`，以及 `_data/<fig_id>.data.csv` 数据快照。
 
 ## 安全边界
 
-- 默认**拒绝复用已打开的 Origin 会话**（出图会新建工程，未保存内容会丢），需显式 `reuse: true`。
-- 数据不明确（多工作表、首列非数值、轴标题缺单位、Mean/SD 表尾行等）时**不出图**，返回
-  结构化问题，由 `ask_user_question` 逐条问用户，再用 `answers` 回传。
-- 全部计算在本机 COM 内完成，不上传任何数据。
+- 默认**拒绝复用已打开的 Origin 会话**（出图会新建工程，未保存内容会丢）。要复用需显式
+  `reuse: true`。
+- 数据不明确（多工作表、首列非数值、轴标题缺单位、出现 Mean/SD 表尾行等）时**不出图**，
+  返回结构化问题，由 `ask_user_question` 逐条问用户，再用 `answers` 回传。
+- 全部计算在本机 COM 里完成，不上传任何数据。
+- 页面尺寸写入会临时关掉 Origin 的 `@PHKAR`（保持宽高比）开关，写完立即恢复默认 1；
+  导出按**读回的真实页面宽**缩放，避免 Origin 夹取页面后把导出图整体放大。
+
+## 配置
+
+```yaml
+- id: origin-automation
+  name: dsh-origin-automation
+  config:
+    pythonPath: 'D:\app\python\python.exe'   # 可选：指定解释器
+    originExe: 'D:\app\origin\Origin64.exe'  # 可选：指定 Origin 可执行文件
+```
 
 ## 许可
 
-Python 脚本与技能文档来自 origin-automation 3.3.0（MIT，作者 KWH），本仓库做 DSH 适配。
+`skills/origin-automation/` 内的脚本与文档来自 origin-automation 3.3.0（MIT，作者 KWH），
+本仓库对其做 DSH 适配。见 `skills/origin-automation/LICENSE`。
