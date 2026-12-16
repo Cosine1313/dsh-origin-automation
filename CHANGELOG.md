@@ -3,6 +3,14 @@
 本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
 `skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
 
+## 1.0.1
+
+仅文档更新，无代码变更。仓库内容与 npm 包内容现已完全一致。
+
+- `README.md`：安装章节改为 npm 优先（① 从 npm 安装 → ② 从市场索引 → ③ 本地目录），
+  并补充「已发布到 npm」的版本徽标与包链接。
+- 新增 `PUBLISHING.md`（发布流程与踩坑记录）与 `check.mjs`（发布前自检）。
+
 ## 1.0.0
 
 首个可用版本。把 WorkBuddy 的 `origin-automation` skill（3.3.0，MIT，作者 KWH）
