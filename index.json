@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Origin Automation",
+    "zh": "DSH Origin 自动作图"
+  },
+  "description": {
+    "en": "Plugins for DeepSeek Harness from this publisher.",
+    "zh": "本发布者提供的 DeepSeek Harness 插件。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-origin-automation",
+      "title": {
+        "en": "Origin automation",
+        "zh": "Origin 自动作图"
+      },
+      "description": {
+        "en": "Drive local Origin / OriginPro from the chat: turn Excel/CSV data into journal-ready figures (PNG/TIFF/PDF/EPS) plus an editable .opju project, with Nature/ACS/RSC presets, data checks and a readback quality gate. Adds 7 native tools (origin_doctor, origin_env, origin_init, origin_plan, origin_render, origin_batch, origin_verify) and the bundled skill origin-automation. Origin must be installed on this machine; plotting runs locally through COM and uploads nothing.",
+        "zh": "在对话里直接驱动本机 Origin / OriginPro：把 Excel/CSV 数据做成符合 Nature/ACS/RSC 规范的期刊图件（PNG/TIFF/PDF/EPS），并同时保存可继续精修的 .opju 工程；内置数据体检、缺失值对齐与读回式质量门禁。新增 7 个原生工具（origin_doctor、origin_env、origin_init、origin_plan、origin_render、origin_batch、origin_verify）与捆绑技能 origin-automation。需要本机已安装 Origin；绘图通过本机 COM 完成，不上传任何数据。"
+      },
+      "icon": "icons/icon.svg",
+      "author": "Cosine13",
+      "homepage": "https://github.com/Cosine1313/dsh-origin-automation#readme",
+      "repository": {
+        "url": "https://github.com/Cosine1313/dsh-origin-automation"
+      },
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "deepseek-harness",
+          "cordis",
+          "origin",
+          "originpro",
+          "originpro-automation",
+          "plot",
+          "scientific-figure",
+          "journal-figure",
+          "nature",
+          "acs",
+          "rsc",
+          "opju",
+          "com-automation"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1797420080,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.2"
+          }
+        }
+      ]
+    }
+  ]
+}
