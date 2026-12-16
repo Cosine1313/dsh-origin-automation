@@ -3,6 +3,14 @@
 本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
 `skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
 
+## 1.0.4
+
+仅移除发布说明文档，无代码变更。
+
+- 删除仓库与 npm 包中的 `PUBLISHING.md`（发布流程与踩坑记录属于维护者内部资料，
+  不随分发包提供）；`package.json` 的 `files` 清单同步移除该项。
+- 分发包由 37 个文件变为 36 个文件，其余内容与 1.0.3 完全一致。
+
 ## 1.0.3
 
 修掉会话守卫的一个真实可用性缺陷：**后台残留的 Origin 进程会让插件永久拒绝工作。**

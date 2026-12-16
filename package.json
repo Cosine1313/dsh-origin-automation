@@ -1,6 +1,6 @@
 {
   "name": "dsh-origin-automation",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Drive local Origin/OriginPro via COM from DeepSeek Harness: journal-ready figures, editable .opju projects, readback QA gates, batch plotting.",
   "type": "module",
   "author": "Cosine13",
@@ -24,7 +24,6 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "PUBLISHING.md",
     "CHANGELOG.md",
     "LICENSE",
     "skills/origin-automation/SKILL.md",
