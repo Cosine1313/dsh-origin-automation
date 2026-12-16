@@ -84,6 +84,16 @@
           "engines": {
             "dsh": "^0.3.0-rc.2"
           }
+        },
+        {
+          "version": "1.0.4",
+          "publishTimestamp": 1797435916,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.2"
+          }
         }
       ]
     }
