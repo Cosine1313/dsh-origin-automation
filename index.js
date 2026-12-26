@@ -42,6 +42,19 @@ const TIMEOUT_PLOT_MS = 900_000
 const TIMEOUT_PROBE_MS = 25_000
 const TIMEOUT_LIGHT_MS = 120_000
 
+const PROJECT_TRACEABILITY_PROMPT = [
+  '【Origin 工程留痕｜基础要求】',
+  '每次在 Origin 中作图前，必须把本次作图所用的原始数据，以及从原始数据得到实际绘图结果所需的全部数据处理过程，都保存在最终交付的 Origin 工程文件（.opju）里。',
+  '原始数据必须原样保留，不得用清洗、转换或计算后的数据代替；所有会影响图形结果的处理步骤都必须在工程内可追溯、可复现，不能只留在外部脚本、临时文件或对话中。',
+  '如果当前操作做不到，必须明确说明缺少什么，不得把“已提示”当作“已做到”。',
+].join('\n')
+
+const PROJECT_TRACEABILITY_GUIDANCE = Object.freeze({
+  section: 'origin-automation:project-traceability',
+  order: 'TOOL_REPORT',
+  text: PROJECT_TRACEABILITY_PROMPT,
+})
+
 // ---------------------------------------------------------------------------
 // 解释器探测
 // ---------------------------------------------------------------------------
@@ -823,6 +836,7 @@ const TOOLS = [
       '数据/轴/列/图型不明确时返回 needsConfirmation + questions（退出码 5）：先问用户，再用 answers 回传，不要猜。' +
       '默认拒绝含公式列的 Excel（allowFormula 可放行）。',
     parameters: plotParameters,
+    guidance: PROJECT_TRACEABILITY_GUIDANCE,
     timeoutMs: TIMEOUT_PLOT_MS,
     execute: async (args, exec) => {
       const workdir = workdirOf(exec)
@@ -862,6 +876,7 @@ const TOOLS = [
       required: ['manifest'],
       additionalProperties: false,
     },
+    guidance: PROJECT_TRACEABILITY_GUIDANCE,
     timeoutMs: 3_600_000,
     execute: async (args, exec) => {
       const workdir = workdirOf(exec)
@@ -929,6 +944,7 @@ export function apply(ctx, config = {}) {
         parameters: definition.parameters,
         output,
         timeoutMs: definition.timeoutMs,
+        ...(definition.guidance === undefined ? {} : { guidance: definition.guidance }),
         execute: (args, exec) => run(args, { ...exec, config }),
       }
       if (typeof ctx.effect === 'function') {

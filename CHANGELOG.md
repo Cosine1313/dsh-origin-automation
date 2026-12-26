@@ -3,6 +3,27 @@
 本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
 `skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
 
+## 1.1.0
+
+新增 Origin 工程留痕基础提示词（模型指导）。
+
+- `origin_render` 与 `origin_batch` 通过 DSH 原生 ToolGuidance 共享一个系统提示 section
+  （`origin-automation:project-traceability`，排序槽位 `TOOL_REPORT`）：
+  要求模型在 Origin 作图前把本次作图所用的原始数据，以及从原始数据得到实际绘图结果所需的
+  全部数据处理过程保存在最终交付的 `.opju` 工程内；原始数据必须原样保留，
+  处理步骤必须在工程内可追溯、可复现，做不到时必须明确说明缺口。
+- 该 section 仅在 `origin_render` 或 `origin_batch` 对当前 agent 可用时出现，
+  随工具注册/卸载由 DSH 自动管理；其余 5 个工具不带 guidance。
+- 不改工具名、参数、返回结构、错误码，不改 Python/COM 出图流程、skill 正文与产物格式。
+- **仅为模型侧指导，不是产物保证**：现有 `.opju` 仍只包含处理后的绘图工作簿与图，
+  不会因本版本自动包含原始数据或可重放的处理步骤；`origin_qa` 也不检查工程内的留痕内容。
+- 测试：`node check.mjs` 包结构与 Python 离线回归通过；`selftest-origin-automation.mjs`
+  新增 guidance 归属、共享引用、冻结形状、规范文本精确快照、语义锚点、不透出到
+  description/parameters/output/render 的断言并全部通过；`runtime-origin-automation.mjs`
+  的 doctor/env/init/plan 通过；`e2e-origin-automation.mjs` 真机出图 QA PASS 28 /
+  WARN 0 / FAIL 0、verify PASS 9 / WARN 0 / FAIL 0；`test_runtime.py` 4 个用例通过；
+  `node publish/release.mjs --dry-run` 打包与第三方安装验证通过。
+
 ## 1.0.4
 
 仅移除发布说明文档，无代码变更。

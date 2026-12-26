@@ -7,7 +7,7 @@ Nature / ACS / RSC 规范的期刊图件（PNG/TIFF/PDF/EPS），同时保存可
 Python 脚本原样保留（COM 驱动、期刊预设、读回式门禁），外面套一层原生工具，
 让模型在对话里直接调用，不必自己拼命令行。
 
-已发布到 npm：**`dsh-origin-automation@1.0.0`**
+已发布到 npm：**`dsh-origin-automation@1.1.0`**
 
 ## 组成
 
@@ -29,6 +29,21 @@ Python 脚本原样保留（COM 驱动、期刊预设、读回式门禁），外
 | `origin_batch` | 按 manifest 串行出多张图，共用一个会话 | 是 |
 | `origin_verify` | 只核验已有 PNG/TIFF 是否满足期刊要求 | 否 |
 
+## 工程留痕提示词（模型指导）
+
+1.1.0 起，两个真正驱动 Origin 出图的工具 `origin_render`、`origin_batch` 通过 DSH 原生
+ToolGuidance 共享一条基础系统提示：**作图前，应把本次作图所用的原始数据原样保留，
+并把从原始数据得到实际绘图结果所需的全部数据处理过程一并保存在最终交付的 `.opju` 工程里，
+使处理步骤在工程内可追溯、可复现；当前操作做不到时，必须明确说明缺少什么。**
+其余 5 个工具不挂这条提示。只要 `origin_render` 或 `origin_batch` 对当前 agent 可用，
+该 section 就会出现在模型请求的系统提示中（每个模型步骤一次），随工具被限制、隐藏、卸载而自动隐显；
+它不进入工具参数、返回结果、聊天消息或产物，也不影响未经过 DSH 的直接 CLI 调用。
+
+> **这是对模型的要求，不是对产物的保证。** 当前版本的 Python/COM 出图脚本仍然只把选列、
+> 规整后的最终绘图数据写进新建的绘图工作簿，原始数据文件、处理逻辑与旁路记录都留在 `.opju` 之外；
+> 质量门禁也不核对工程内是否留有原始数据或处理步骤。因此 1.1.0 的 `.opju` 内容与 1.0.4 相同，
+> 不会因为这条提示词自动变得可独立追溯。真正的工程内留痕需要后续执行层改造与真机验证。
+
 ## 前置条件
 
 1. Windows（COM 只在 Windows 上可用），已登录图形会话。
@@ -47,7 +62,7 @@ py -3 -m pip install pywin32 numpy
 ### 从 npm 安装（推荐）
 
 ```
-plugin_manager  action=install_bundle  target=dsh-origin-automation@1.0.0
+plugin_manager  action=install_bundle  target=dsh-origin-automation@1.1.0
 plugin_manager  action=set_bundle      target=dsh-origin-automation  enabled=true
 ```
 
