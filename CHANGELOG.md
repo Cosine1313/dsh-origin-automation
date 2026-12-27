@@ -3,6 +3,20 @@
 本文件记录 `dsh-origin-automation`（DSH 插件）的变更。
 `skills/origin-automation/` 内的上游 skill 变更见其自带的 `CHANGELOG.md`。
 
+## 1.1.1
+
+适配 DSH 0.4.0-rc.1。
+
+- `package.json` 的 `engines.dsh` 从 `^0.3.0-rc.2` 更新为 `^0.4.0-rc.1`，使 1.1.1 可在
+  DSH 0.4.0-rc.1 上安装与加载（旧范围只覆盖 0.3.x，0.4.0-rc.1 会被版本门禁拒绝）。
+- 7 个工具、bundled skill、1.1.0 的工程留痕 ToolGuidance 提示词、工具参数/返回结构/错误码、
+  Python/COM 出图流程均未改动。
+- 测试：`node check.mjs` 包结构与 Python 离线回归通过（`engines.dsh = ^0.4.0-rc.1`）；
+  `selftest-origin-automation.mjs` 通过（7 tools + 1 skill, schemas and renderers valid）；
+  `runtime-origin-automation.mjs` 的 doctor/env/init/plan 通过；
+  `e2e-origin-automation.mjs` 真机出图 QA PASS 28 / WARN 0 / FAIL 0、verify PASS 9 / WARN 0 / FAIL 0；
+  `node publish/release.mjs --dry-run` 打包与第三方安装验证通过。
+
 ## 1.1.0
 
 新增 Origin 工程留痕基础提示词（模型指导）。

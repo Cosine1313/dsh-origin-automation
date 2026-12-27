@@ -7,7 +7,7 @@ Nature / ACS / RSC 规范的期刊图件（PNG/TIFF/PDF/EPS），同时保存可
 Python 脚本原样保留（COM 驱动、期刊预设、读回式门禁），外面套一层原生工具，
 让模型在对话里直接调用，不必自己拼命令行。
 
-已发布到 npm：**`dsh-origin-automation@1.1.0`**
+已发布到 npm：**`dsh-origin-automation@1.1.1`**
 
 ## 组成
 
@@ -62,7 +62,7 @@ py -3 -m pip install pywin32 numpy
 ### 从 npm 安装（推荐）
 
 ```
-plugin_manager  action=install_bundle  target=dsh-origin-automation@1.1.0
+plugin_manager  action=install_bundle  target=dsh-origin-automation@1.1.1
 plugin_manager  action=set_bundle      target=dsh-origin-automation  enabled=true
 ```
 
